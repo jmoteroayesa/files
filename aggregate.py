@@ -1,12 +1,12 @@
 from __future__ import annotations
 
 from collections import defaultdict
-from decimal import Decimal, ROUND_HALF_UP
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 from pathlib import Path
 
 INPUT_FILE = Path("data.txt")
 OUTPUT_FILE = Path("results.txt")
-HEADER = ("PERNR", "ABWTG")
+OUTPUT_HEADER = ("PERNR", "ABWTG")
 
 
 def parse_rows(path: Path):
@@ -23,12 +23,17 @@ def parse_rows(path: Path):
             if not line.strip():
                 continue
 
-            parts = [part.strip() for part in line.split("\t") if part.strip()]
+            parts = [part.strip() for part in line.lstrip().split("\t")]
             if len(parts) < 4:
                 continue
 
             pernr, _, _, abwtg = parts[:4]
-            yield pernr, Decimal(abwtg.replace(",", "."))
+            if not pernr or not abwtg:
+                continue
+            try:
+                yield pernr, Decimal(abwtg.replace(",", "."))
+            except InvalidOperation:
+                continue
 
 
 def format_decimal(value: Decimal) -> str:
@@ -43,7 +48,7 @@ def main() -> None:
         totals[pernr] += abwtg
 
     with OUTPUT_FILE.open("w", encoding="utf-8", newline="") as file:
-        file.write("\t".join(HEADER) + "\n")
+        file.write("\t".join(OUTPUT_HEADER) + "\n")
         for pernr in sorted(totals):
             file.write(f"{pernr}\t{format_decimal(totals[pernr])}\n")
 
